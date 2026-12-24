@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIELIT Ropar — B.Tech Student Placement Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // =========================================================================
+    // REQUIRED CONFIG: Paste your Google Apps Script Web App (/exec) URL below
+    // =========================================================================
+    window.PORTAL_API_URL = "https://script.google.com/macros/s/AKfycbwa_YIukbTI-bo6px9cnsVIKX90BFeH9aZLXYhIHp3m4mq2HwsUzS9OSs94yfZDnlhp/exec";
+  </script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .hero-bg {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(13, 148, 136, 0.30), transparent 42%),
+        radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.16), transparent 40%),
+        linear-gradient(135deg, #0f172a 0%, #13213c 60%, #0f3a42 100%);
+    }
+    .card-hover { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14); border-color: #0d9488; }
+    .modal-enter { animation: modalIn 0.18s ease-out; }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Hero Header -->
+  <header class="hero-bg text-white relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-teal-300 text-xs font-semibold tracking-wider uppercase mb-4">
+            <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+            Employer-Ready Talent Directory
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            NIELIT Ropar <span class="text-teal-300">B.Tech</span> Placement Portal
+          </h1>
+          <p class="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
+            Browse verified student profiles, technical stacks, deployed projects, and downloadable placement PDFs. Phone numbers stay private—reach out directly via email or LinkedIn.
+          </p>
+        </div>
+
+        <!-- Live Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
+          <div class="bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3.5 min-w-[120px]">
+            <div id="statTotal" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-300 mt-0.5">Profiles</div>
+          </div>
+          <div class="bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3.5 min-w-[120px]">
+            <div id="statAvgCgpa" class="text-2xl font-bold text-teal-300">—</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-300 mt-0.5">Avg CGPA</div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3.5 min-w-[120px]">
+            <div id="statBranches" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-300 mt-0.5">Specializations</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Filter Toolbar -->
+  <section class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+        <!-- Search -->
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.1 5.1a7.5 7.5 0 0011.55 11.55z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search name, skill (Python, PyTorch, ESP32), project, location..."
+            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600 bg-slate-50 focus:bg-white transition" />
+        </div>
+
+        <!-- Dropdowns -->
+        <div class="grid grid-cols-2 sm:flex gap-2.5 items-center flex-wrap">
+          <select id="branchFilter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600">
+            <option value="">All Branches</option>
+          </select>
+          <select id="availFilter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600">
+            <option value="">Any Availability</option>
+          </select>
+          <select id="locFilter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600">
+            <option value="">All Locations</option>
+          </select>
+          <select id="sortSelect" class="px-3 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600">
+            <option value="default">Sort: Default</option>
+            <option value="cgpa_desc">CGPA: High → Low</option>
+            <option value="name_asc">Name: A → Z</option>
+            <option value="year_asc">Batch Year: Earliest</option>
+          </select>
+
+          <!-- View Switch -->
+          <div class="inline-flex rounded-xl border border-slate-300 p-0.5 bg-slate-100 shrink-0 col-span-2 sm:col-span-1 justify-center">
+            <button id="gridBtn" type="button" onclick="setView('grid')"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">Cards</button>
+            <button id="tableBtn" type="button" onclick="setView('table')"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Table</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mt-2.5 text-xs text-slate-500">
+        <span id="resultCount">Loading student directory…</span>
+        <button id="clearBtn" type="button" onclick="resetFilters()" class="hidden text-teal-700 hover:text-teal-800 font-semibold">
+          Clear all filters
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+    <!-- Loading / Error Banner -->
+    <div id="statusBox" class="hidden rounded-2xl border p-6 text-center max-w-2xl mx-auto my-8"></div>
+
+    <!-- Skeleton Loader -->
+    <div id="skeletonGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 animate-pulse space-y-4">
+        <div class="flex gap-4 items-center"><div class="w-16 h-16 rounded-2xl bg-slate-200"></div><div class="space-y-2 flex-1"><div class="h-4 bg-slate-200 rounded w-2/3"></div><div class="h-3 bg-slate-200 rounded w-1/2"></div></div></div>
+        <div class="h-3 bg-slate-200 rounded w-full"></div>
+        <div class="h-3 bg-slate-200 rounded w-4/5"></div>
+        <div class="flex gap-2"><div class="h-6 bg-slate-200 rounded-full w-16"></div><div class="h-6 bg-slate-200 rounded-full w-20"></div></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 animate-pulse space-y-4 hidden md:block">
+        <div class="flex gap-4 items-center"><div class="w-16 h-16 rounded-2xl bg-slate-200"></div><div class="space-y-2 flex-1"><div class="h-4 bg-slate-200 rounded w-3/4"></div><div class="h-3 bg-slate-200 rounded w-1/2"></div></div></div>
+        <div class="h-3 bg-slate-200 rounded w-full"></div>
+        <div class="h-3 bg-slate-200 rounded w-3/4"></div>
+        <div class="flex gap-2"><div class="h-6 bg-slate-200 rounded-full w-20"></div><div class="h-6 bg-slate-200 rounded-full w-16"></div></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 animate-pulse space-y-4 hidden lg:block">
+        <div class="flex gap-4 items-center"><div class="w-16 h-16 rounded-2xl bg-slate-200"></div><div class="space-y-2 flex-1"><div class="h-4 bg-slate-200 rounded w-1/2"></div><div class="h-3 bg-slate-200 rounded w-2/3"></div></div></div>
+        <div class="h-3 bg-slate-200 rounded w-full"></div>
+        <div class="h-3 bg-slate-200 rounded w-2/3"></div>
+        <div class="flex gap-2"><div class="h-6 bg-slate-200 rounded-full w-14"></div><div class="h-6 bg-slate-200 rounded-full w-24"></div></div>
+      </div>
+    </div>
+
+    <!-- Card Grid View -->
+    <div id="cardsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <!-- Compact Table View -->
+    <div id="tableWrap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto thin-scroll">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+              <th class="py-3.5 px-4 font-semibold">Student</th>
+              <th class="py-3.5 px-4 font-semibold">Branch / Batch</th>
+              <th class="py-3.5 px-4 font-semibold">CGPA</th>
+              <th class="py-3.5 px-4 font-semibold">Key Skills</th>
+              <th class="py-3.5 px-4 font-semibold">Availability</th>
+              <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-200/70 text-slate-500 flex items-center justify-center mb-4">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-900">No matching students found</h3>
+      <p class="text-sm text-slate-500 mt-1">Try loosening your search keywords or clearing active filters.</p>
+      <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition">
+        Reset Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-sm"
+    onclick="if(event.target === this) closeModal()">
+    <div id="modalCard" class="modal-enter bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto thin-scroll relative"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs text-slate-500">
+    NIELIT Ropar B.Tech Student Placement Directory &bull; Live data synced automatically from placement responses
+  </footer>
+
+  <script>
+    let allStudents = [];
+    let currentView = 'grid';
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+    ));
+
+    const safeUrl = (u) => {
+      const s = String(u || '').trim();
+      return /^(https?:\/\/|mailto:)/i.test(s) ? s : '';
+    };
+
+    const shortUrl = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+
+    const cleanText = (v) => String(v || '').replace(/\s*,\s*/g, ', ').replace(/^,\s*/, '').trim();
+
+    const splitTags = (v) => cleanText(v).split(',').map((t) => t.trim()).filter(Boolean);
+
+    const initials = (name) => {
+      const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    };
+
+    const linkLabel = (u) => {
+      if (/github\.com/i.test(u)) return 'GitHub';
+      if (/colab\.research\.google\.com/i.test(u)) return 'Colab';
+      if (/youtu\.be|youtube\.com/i.test(u)) return 'Demo';
+      if (/drive\.google\.com/i.test(u)) return 'Drive';
+      return 'Live Demo';
+    };
+
+    function parseProject(raw, idx, gradYear) {
+      const links = [];
+      const re = /https?:\/\/[^\s,|)]+/gi;
+      const strip = (s) => {
+        (s.match(re) || []).forEach((u) => { if (!links.includes(u)) links.push(u); });
+        return s.replace(re, '').replace(/\s{2,}/g, ' ').trim();
+      };
+      if (raw.includes('|')) {
+        const nonUrl = raw.split('|').map((x) => x.trim()).filter((p) => {
+          if (!p) return false;
+          if (/^https?:\/\/\S+$/i.test(p)) { if (!links.includes(p)) links.push(p); return false; }
+          return true;
+        });
+        const title = strip(nonUrl[0] || ('Project ' + idx));
+        const ym = title.match(/\b(20\d{2})\b/);
+        return {
+          title: title || ('Project ' + idx),
+          year: ym ? ym[1] : (gradYear || ''),
+          stack: strip(nonUrl[1] || ''),
+          desc: strip(nonUrl.slice(2).join(' — ')),
+          links
+        };
+      }
+      if (/^https?:\/\/\S+$/i.test(raw)) {
+        return { title: 'Project ' + idx, year: gradYear || '', stack: '', desc: '', links: [raw] };
+      }
+      return { title: 'Project ' + idx, year: gradYear || '', stack: '', desc: strip(raw), links };
+    }
+
+    function avatarHtml(s, sizeCls, textCls) {
+      const init = esc(initials(s.name));
+      const photo = safeUrl(s.headshot);
+      if (!photo) {
+        return `<div class="${sizeCls} rounded-2xl bg-gradient-to-br from-slate-900 to-teal-700 text-white font-bold flex items-center justify-center shrink-0 ${textCls}">${init}</div>`;
+      }
+      return `<div class="relative ${sizeCls} shrink-0">
+        <img src="${esc(photo)}" alt="${esc(s.name)}" referrerpolicy="no-referrer"
+          class="${sizeCls} rounded-2xl object-cover border border-slate-200 bg-slate-100"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <div style="display:none" class="${sizeCls} rounded-2xl bg-gradient-to-br from-slate-900 to-teal-700 text-white font-bold items-center justify-center ${textCls}">${init}</div>
+      </div>`;
+    }
+
+    function allSkillTags(s) {
+      return [
+        ...splitTags(s.languages).map((t) => ({ t, cls: 'bg-slate-900/5 text-slate-800 border-slate-200' })),
+        ...splitTags(s.frameworks).map((t) => ({ t, cls: 'bg-teal-50 text-teal-800 border-teal-200' })),
+        ...splitTags(s.tools).map((t) => ({ t, cls: 'bg-sky-50 text-sky-800 border-sky-200' })),
+        ...splitTags(s.hardware).map((t) => ({ t, cls: 'bg-amber-50 text-amber-800 border-amber-200' }))
+      ];
+    }
+
+    function showStatus(title, message, tone) {
+      const box = document.getElementById('statusBox');
+      document.getElementById('skeletonGrid').classList.add('hidden');
+      box.className = 'rounded-2xl border p-6 text-center max-w-2xl mx-auto my-8 ' +
+        (tone === 'warn' ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-rose-50 border-rose-200 text-rose-900');
+      box.innerHTML = `<h2 class="font-bold text-base">${esc(title)}</h2><p class="text-sm mt-2 opacity-90">${message}</p>`;
+      box.classList.remove('hidden');
+      document.getElementById('resultCount').textContent = 'Unavailable';
+    }
+
+    function updateStats(list) {
+      document.getElementById('statTotal').textContent = list.length;
+      const cgpas = list.map((s) => parseFloat(s.cgpa)).filter((n) => !isNaN(n) && n > 0);
+      document.getElementById('statAvgCgpa').textContent = cgpas.length
+        ? (cgpas.reduce((a, b) => a + b, 0) / cgpas.length).toFixed(2)
+        : '—';
+      const branches = new Set(list.map((s) => s.branch).filter(Boolean));
+      document.getElementById('statBranches').textContent = branches.size || '—';
+    }
+
+    function populateFilters(list) {
+      const fill = (id, values, label) => {
+        const sel = document.getElementById(id);
+        const sorted = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        sel.innerHTML = `<option value="">${label}</option>` +
+          sorted.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      };
+      fill('branchFilter', list.map((s) => s.branch), 'All Branches');
+      fill('availFilter', list.map((s) => s.availability), 'Any Availability');
+      const locs = list.flatMap((s) => splitTags(s.locations));
+      fill('locFilter', locs, 'All Locations');
+    }
+
+    function setView(v) {
+      currentView = v;
+      const active = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
+      const idle = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('gridBtn').className = v === 'grid' ? active : idle;
+      document.getElementById('tableBtn').className = v === 'table' ? active : idle;
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('branchFilter').value = '';
+      document.getElementById('availFilter').value = '';
+      document.getElementById('locFilter').value = '';
+      document.getElementById('sortSelect').value = 'default';
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const br = document.getElementById('branchFilter').value;
+      const av = document.getElementById('availFilter').value;
+      const lc = document.getElementById('locFilter').value;
+      const sort = document.getElementById('sortSelect').value;
+
+      document.getElementById('clearBtn').classList.toggle('hidden', !(q || br || av || lc || sort !== 'default'));
+
+      let out = allStudents.filter((s) => {
+        if (br && s.branch !== br) return false;
+        if (av && s.availability !== av) return false;
+        if (lc && !splitTags(s.locations).some((x) => x.toLowerCase() === lc.toLowerCase())) return false;
+        if (q) {
+          const hay = [
+            s.name, s.roll, s.branch, s.gradYear, s.pitch, s.coursework,
+            s.languages, s.frameworks, s.tools, s.hardware,
+            s.internships, s.hackathons, s.certs, s.coding, s.leadership,
+            s.availability, s.locations, ...(s.projects || [])
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sort === 'cgpa_desc') out.sort((a, b) => (parseFloat(b.cgpa) || 0) - (parseFloat(a.cgpa) || 0));
+      if (sort === 'name_asc') out.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      if (sort === 'year_asc') out.sort((a, b) => (parseInt(a.gradYear) || 9999) - (parseInt(b.gradYear) || 9999));
+
+      document.getElementById('resultCount').textContent =
+        `Showing ${out.length} of ${allStudents.length} student${allStudents.length === 1 ? '' : 's'}`;
+
+      const empty = document.getElementById('emptyState');
+      const grid = document.getElementById('cardsGrid');
+      const tbl = document.getElementById('tableWrap');
+
+      if (!out.length) {
+        grid.classList.add('hidden');
+        tbl.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      if (currentView === 'grid') {
+        tbl.classList.add('hidden');
+        grid.classList.remove('hidden');
+        renderCards(out);
+      } else {
+        grid.classList.add('hidden');
+        tbl.classList.remove('hidden');
+        renderTable(out);
+      }
+    }
+
+    function renderCards(list) {
+      document.getElementById('cardsGrid').innerHTML = list.map((s) => {
+        const tags = allSkillTags(s);
+        const shown = tags.slice(0, 6);
+        const extra = tags.length - shown.length;
+        const pdf = safeUrl(s.pdfLink);
+        const li = safeUrl(s.linkedin);
+        const gh = safeUrl(s.github);
+
+        return `
+        <article class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col card-hover shadow-sm">
+          <div class="flex items-start gap-3.5">
+            ${avatarHtml(s, 'w-14 h-14', 'text-lg')}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <h2 class="font-bold text-slate-900 text-base leading-snug truncate">${esc(s.name)}</h2>
+                ${s.cgpa ? `<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${esc(s.cgpa)}</span>` : ''}
+              </div>
+              <p class="text-xs font-medium text-teal-700 mt-0.5 leading-snug">
+                ${esc(s.branch || 'B.Tech')}${s.gradYear ? ' &bull; ' + esc(s.gradYear) : ''}
+              </p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                ${s.availability ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium">${esc(s.availability)}</span>` : ''}
+                ${s.locations ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">${esc(cleanText(s.locations))}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          ${s.pitch ? `<p class="mt-3.5 text-sm text-slate-600 leading-relaxed line-clamp-2">${esc(s.pitch)}</p>` : ''}
+
+          ${shown.length ? `
+          <div class="mt-3.5 flex flex-wrap gap-1.5">
+            ${shown.map((x) => `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${x.cls}">${esc(x.t)}</span>`).join('')}
+            ${extra > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium text-slate-500 bg-slate-100">+${extra}</span>` : ''}
+          </div>` : ''}
+
+          <div class="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-2 mt-4">
+            <div class="flex items-center gap-1.5">
+              ${li ? `<a href="${esc(li)}" target="_blank" rel="noopener" title="LinkedIn" class="p-2 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 transition">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+              </a>` : ''}
+              ${gh ? `<a href="${esc(gh)}" target="_blank" rel="noopener" title="GitHub" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 015.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.79.55A11.51 11.51 0 0023.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+              </a>` : ''}
+              ${s.email ? `<a href="mailto:${esc(s.email)}" title="Email" class="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              </a>` : ''}
+            </div>
+
+            <div class="flex items-center gap-2">
+              ${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener"
+                class="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold transition">PDF</a>` : ''}
+              <button type="button" onclick="openModal(${s._idx})"
+                class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-teal-700 text-xs font-semibold transition">
+                View Profile
+              </button>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function renderTable(list) {
+      document.getElementById('tableBody').innerHTML = list.map((s) => {
+        const skills = allSkillTags(s).slice(0, 4).map((x) => x.t).join(', ');
+        const pdf = safeUrl(s.pdfLink);
+        return `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-3">
+              ${avatarHtml(s, 'w-9 h-9', 'text-xs')}
+              <div>
+                <div class="font-bold text-slate-900">${esc(s.name)}</div>
+                <div class="text-xs text-slate-500">${esc(s.roll || '')}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-slate-800 font-medium">${esc(s.branch || '—')}</div>
+            <div class="text-xs text-slate-500">${s.gradYear ? 'Batch of ' + esc(s.gradYear) : ''}</div>
+          </td>
+          <td class="py-3 px-4 font-bold text-slate-900">${s.cgpa ? esc(s.cgpa) : '—'}</td>
+          <td class="py-3 px-4 text-xs text-slate-600 max-w-[220px] truncate">${esc(skills || '—')}</td>
+          <td class="py-3 px-4">
+            ${s.availability ? `<span class="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">${esc(s.availability)}</span>` : '—'}
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+            ${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold">PDF</a>` : ''}
+            <button type="button" onclick="openModal(${s._idx})" class="px-3 py-1 rounded-lg bg-slate-900 text-white hover:bg-teal-700 text-xs font-semibold">View</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openModal(idx) {
+      const s = allStudents.find((x) => x._idx === idx);
+      if (!s) return;
+
+      const pdf = safeUrl(s.pdfLink);
+      const resume = safeUrl(s.resumeLink);
+      const li = safeUrl(s.linkedin);
+      const gh = safeUrl(s.github);
+
+      const skillGroups = [
+        ['Languages', s.languages],
+        ['Frameworks & Libraries', s.frameworks],
+        ['Tools & Platforms', s.tools],
+        ['Hardware / Domains', s.hardware]
+      ].filter((g) => cleanText(g[1]));
+
+      const projectsHtml = (s.projects || []).map((raw, i) => {
+        const p = parseProject(raw, i + 1, s.gradYear);
+        return `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h4 class="font-bold text-slate-900 text-sm">${esc(p.title)}</h4>
+            ${p.year ? `<span class="text-xs font-semibold text-slate-500">${esc(p.year)}</span>` : ''}
+          </div>
+          ${p.stack ? `<p class="text-xs font-semibold text-teal-700 mt-1">${esc(p.stack)}</p>` : ''}
+          ${p.desc ? `<p class="text-sm text-slate-600 mt-1.5 leading-relaxed">${esc(p.desc)}</p>` : ''}
+          ${p.links.length ? `<div class="flex flex-wrap gap-2 mt-2.5">${p.links.map((u) => {
+            const su = safeUrl(u);
+            return su ? `<a href="${esc(su)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-teal-700 hover:border-teal-500 transition">${esc(linkLabel(su))} ↗</a>` : '';
+          }).join('')}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      const achRows = [
+        ['Hackathons & Competitions', s.hackathons],
+        ['Certifications & Bootcamps', s.certs],
+        ['Competitive Coding & Open Source', s.coding],
+        ['Leadership & Campus Roles', s.leadership]
+      ].filter((a) => String(a[1] || '').trim());
+
+      document.getElementById('modalCard').innerHTML = `
+        <div class="hero-bg text-white p-6 sm:p-7 rounded-t-3xl relative">
+          <button onclick="closeModal()" aria-label="Close"
+            class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+
+          <div class="flex flex-col sm:flex-row items-start gap-4 pr-10">
+            ${avatarHtml(s, 'w-20 h-20 ring-2 ring-white/25', 'text-2xl')}
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-widest text-teal-300">NIELIT Ropar &bull; ${esc(s.roll || 'Student Profile')}</div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-0.5">${esc(s.name)}</h2>
+              <p class="text-teal-200 text-sm font-medium mt-0.5">${esc(s.branch || 'B.Tech')}${s.gradYear ? ' (Batch of ' + esc(s.gradYear) + ')' : ''}</p>
+              ${s.pitch ? `<p class="text-slate-200 text-sm mt-2 leading-relaxed">${esc(s.pitch)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mt-5">
+            ${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition">Download Profile PDF ↗</a>` : `<span class="px-4 py-2 rounded-xl bg-white/10 text-slate-300 text-xs font-medium">PDF Pending</span>`}
+            ${resume ? `<a href="${esc(resume)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">Uploaded Resume ↗</a>` : ''}
+            ${s.email ? `<a href="mailto:${esc(s.email)}" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">Email</a>` : ''}
+            ${li ? `<a href="${esc(li)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">LinkedIn</a>` : ''}
+            ${gh ? `<a href="${esc(gh)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">GitHub</a>` : ''}
+            <button type="button" onclick="copyShareLink('${esc(s.roll || s.name)}', this)"
+              class="px-4 py-2 rounded-xl border border-white/25 hover:bg-white/15 text-white text-xs font-semibold transition">Share Link</button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-6">
+          <!-- Snapshot Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">CGPA</div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${s.cgpa ? esc(s.cgpa) + ' / 10.0' : '—'}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Availability</div>
+              <div class="text-sm font-bold text-slate-900 mt-0.5">${esc(s.availability || '—')}</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Locations</div>
+              <div class="text-sm font-bold text-slate-900 mt-0.5">${esc(cleanText(s.locations) || '—')}</div>
+            </div>
+          </div>
+
+          ${skillGroups.length ? `
+          <section>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 pb-1.5 border-b-2 border-teal-600 mb-3">Technical Skills</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${skillGroups.map((g) => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">${esc(g[0])}</div>
+                  <div class="flex flex-wrap gap-1.5">${splitTags(g[1]).map((t) => `<span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-800">${esc(t)}</span>`).join('')}</div>
+                </div>`).join('')}
+            </div>
+          </section>` : ''}
+
+          ${projectsHtml ? `
+          <section>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 pb-1.5 border-b-2 border-teal-600 mb-3">Featured Projects</h3>
+            <div class="space-y-3">${projectsHtml}</div>
+          </section>` : ''}
+
+          ${s.internships ? `
+          <section>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 pb-1.5 border-b-2 border-teal-600 mb-3">Internships, WBL &amp; Training</h3>
+            <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200 rounded-2xl p-4">${esc(cleanText(s.internships))}</div>
+          </section>` : ''}
+
+          ${achRows.length ? `
+          <section>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 pb-1.5 border-b-2 border-teal-600 mb-3">Achievements &amp; Activities</h3>
+            <ul class="space-y-2 text-sm text-slate-700">
+              ${achRows.map((a) => `<li class="flex gap-2"><span class="text-teal-600 font-bold">&bull;</span><span><strong class="text-slate-900">${esc(a[0])}:</strong> ${esc(a[1])}</span></li>`).join('')}
+            </ul>
+          </section>` : ''}
+
+          <section>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 pb-1.5 border-b-2 border-teal-600 mb-3">Education</h3>
+            <div class="space-y-2 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-900">${esc(s.branch || 'B.Tech')} — NIELIT Ropar</div>
+                <div class="text-xs text-slate-600 mt-0.5">${s.gradYear ? 'Batch of ' + esc(s.gradYear) : ''}${s.cgpa ? ' &bull; CGPA: ' + esc(s.cgpa) + '/10.0' : ''}</div>
+                ${s.coursework ? `<div class="text-xs text-slate-600 mt-1.5"><strong>Coursework:</strong> ${esc(cleanText(s.coursework))}</div>` : ''}
+              </div>
+              ${s.class12 ? `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-900">Class XII (Senior Secondary)</div>
+                <div class="text-xs text-slate-600 mt-0.5">${esc(s.class12)}</div>
+              </div>` : ''}
+            </div>
+          </section>
+
+          ${s.email ? `<div class="p-4 rounded-xl bg-teal-50 border-l-4 border-teal-600 text-xs text-slate-700">
+            <strong class="text-slate-900">Contact:</strong> Reach out via <a class="text-teal-700 font-semibold underline" href="mailto:${esc(s.email)}">${esc(s.email)}</a>${s.locations ? ' &bull; Preferred locations: ' + esc(cleanText(s.locations)) : ''}.
+          </div>` : ''}
+        </div>`;
+
+      document.getElementById('profileModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function copyShareLink(rollOrName, btn) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('profile', rollOrName);
+      const link = url.toString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          const old = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = old, 1600);
+        }).catch(() => prompt('Copy this direct profile link:', link));
+      } else {
+        prompt('Copy this direct profile link:', link);
+      }
+    }
+
+    async function loadStudents() {
+      const url = (window.PORTAL_API_URL || '').trim();
+      if (!url || url.includes('PASTE_YOUR_EXEC_URL_HERE') || !url.startsWith('https://')) {
+        showStatus(
+          'Connect your Apps Script Web App URL',
+          'Open <code>index.html</code>, replace <code>PASTE_YOUR_EXEC_URL_HERE</code> near line 16 with your Google Apps Script <code>/exec</code> URL, and commit the change.',
+          'warn'
+        );
+        return;
+      }
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Unexpected JSON format');
+
+        allStudents = data.map((s, i) => ({ ...s, _idx: i }));
+        document.getElementById('skeletonGrid').classList.add('hidden');
+
+        if (!allStudents.length) {
+          showStatus('No student profiles yet', 'Once students submit the Google Form, their profiles will appear here automatically.', 'warn');
+          return;
+        }
+
+        updateStats(allStudents);
+        populateFilters(allStudents);
+        applyFilters();
+
+        // Deep-link support: ?profile=roll-or-name opens that student modal directly
+        const target = new URLSearchParams(window.location.search).get('profile');
+        if (target) {
+          const found = allStudents.find((s) =>
+            String(s.roll || '').toLowerCase() === target.toLowerCase() ||
+            String(s.name || '').toLowerCase() === target.toLowerCase()
+          );
+          if (found) openModal(found._idx);
+        }
+      } catch (err) {
+        showStatus(
+          'Could not load student data',
+          'Check that your Apps Script deployment ends in <code>/exec</code>, <strong>Who has access</strong> is set to <strong>Anyone</strong>, and opening that URL directly shows JSON text. (' + esc(err.message) + ')',
+          'err'
+        );
+      }
+    }
+
+    ['searchInput', 'branchFilter', 'availFilter', 'locFilter', 'sortSelect'].forEach((id) => {
+      document.getElementById(id).addEventListener(id === 'searchInput' ? 'input' : 'change', applyFilters);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    loadStudents();
+  </script>
+</body>
+</html>
